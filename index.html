@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WholeWise</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#160b08">
+<style>
+body{font-family:Arial;margin:0;background:#160b08;color:#fff3df;padding-bottom:78px;font-size:16px}
+body.light{background:#fff3df;color:#3b2416}
+body.light .card,body.light .sheet,body.light .suggest{background:#fff;color:#3b2416}
+body.big{font-size:20px}
+header{background:#160b08;padding:22px;text-align:center}
+body.light header,body.light nav{background:#fff3df}
+header h1{margin:0;font-size:42px}.whole{color:#8b1e1e}.wise{color:#f59e0b}
+#tagline{color:#f59e0b;font-weight:bold}.wrap{max-width:1000px;margin:auto;padding:14px}
+.card{background:#2a1710;border:2px solid #5a2d18;border-radius:18px;padding:16px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+button,select,input{padding:11px;border-radius:12px;border:1px solid #d9a441;font-size:16px;margin:3px;background:#fff3df;color:#3b2416}
+button{background:#f59e0b;border:0;font-weight:bold;cursor:pointer}
+button.light{background:#fff3df}button.active{background:#8b1e1e;color:#fff}
+.foodimg{width:100%;height:200px;object-fit:cover;border-radius:14px}
+.warn{background:#3a2114;border:1px solid #f59e0b;padding:10px;border-radius:12px}
+.small{font-size:14px;color:#f3d9ae}body.light .small{color:#6b4a2a}h2,h3{color:#f59e0b}
+.page{display:none}.page.show{display:block}
+.suggest{background:#2a1710;border:2px solid #f59e0b;border-radius:12px;padding:8px}
+.suggest button{display:block;width:100%;text-align:left;background:#fff3df}
+.sheetBg{display:none;position:fixed;inset:0;background:#0008;z-index:20}
+.sheet{position:fixed;left:0;right:0;bottom:0;background:#2a1710;color:#fff3df;border-radius:24px 24px 0 0;padding:14px;z-index:21;max-height:88vh;overflow:auto;animation:up .25s}
+@keyframes up{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.handle{width:48px;height:5px;background:#f3d9ae;border-radius:10px;margin:0 auto 12px}
+.sheet img{width:100%;height:300px;object-fit:cover;border-radius:18px}
+.closeBtn{float:right;border-radius:50%;width:38px;height:38px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#160b08;border-top:2px solid #5a2d18;display:flex;z-index:9}
+nav button{flex:1;background:transparent;color:#fff3df;border-radius:0;margin:0;padding:12px 2px;font-size:14px}
+body.light nav button{color:#3b2416}
+nav button.active{background:#f59e0b;color:#3b2416}
+.mapGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}li{margin:8px 0}
+table{border-collapse:collapse;width:100%;background:#fff3df;color:#3b2416}
+th,td{border:1px solid #d9a441;padding:6px}td select{width:100%}
+video{width:100%;border-radius:16px;display:none}
+@media print{nav,button{display:none}body{background:#fff;color:#000;padding:0}}
+</style></head><body>
+<header><h1><span class="whole">Whole</span><span class="wise">Wise</span></h1><div id="tagline"></div></header>
+<div class="wrap">
+<section id="page-home" class="page show">
+<div class="card"><h2 id="homeTitle"></h2><p id="homeText"></p>
+<button onclick="showPage('foods')" id="seeFoodBtn"></button>
+<button class="light" onclick="showPage('planner')" id="planBtn"></button>
+<button id="installBtn" onclick="installApp()">📲 Install WholeWise</button></div>
+<div class="card"><h2 id="who"></h2><div id="modes"></div><p class="warn" id="modeAdvice"></p></div>
+<div class="card"><h2 id="langTitle"></h2>
+<select id="langSelect" onchange="lang=this.value;renderAll()">
+<option value="en">English</option><option value="sw">Kiswahili</option>
+<option value="sheng">Sheng</option><option value="fr">Français</option>
+<option value="es">Español</option><option value="ar">العربية</option></select>
+<button class="light" onclick="document.body.classList.toggle('light')">☀️ Light / 🌙 Dark</button>
+<button class="light" onclick="document.body.classList.toggle('big')">A+ Big Font</button></div>
+<div class="card"><h2>💧 Water</h2><p id="waterText"></p>
+<button onclick="addWater()">+1 Glass</button><button class="light" onclick="resetWater()">Reset</button>
+<h2>BMI</h2><input id="kg" type="number" placeholder="Weight kg">
+<input id="cm" type="number" placeholder="Height cm">
+<button onclick="calcBMI()">Check BMI</button><p id="bmiText"></p>
+<h2>🔥 Streak</h2><p id="streakText"></p>
+<button onclick="checkIn()">I ate healthy today ✓</button>
+<h2>🌞 Daily Quote</h2><p id="quote"></p></div>
+<div class="card"><h2 id="fruitTitle"></h2><div class="grid" id="fruits"></div></div>
+</section>
+
+<section id="page-foods" class="page">
+<div class="card"><h2 id="mapTitle"></h2>
+<input id="place" type="hidden" value="all">
+<div id="mapGrid" class="mapGrid"></div>
+<div>
+<button onclick="showAllFoods()">Show All Meals</button>
+<button class="light" onclick="setFilter('all')">All</button>
+<button class="light" onclick="setFilter('halal')">Halal</button>
+<button class="light" onclick="setFilter('veg')">Vegetarian</button>
+<button class="light" onclick="setFilter('nopork')">No Pork</button>
+<button class="light" onclick="setFilter('nobeef')">No Beef</button>
+<button class="light" onclick="setFilter('fav')">❤️ Favourites</button>
+</div>
+<input id="search" oninput="renderFoods();renderSuggest()" style="width:78%" autocomplete="off">
+<button onclick="voiceSearch()">🎤</button>
+<div id="suggest" class="suggest" style="display:none"></div>
+<h3>📷 Scan Label / Barcode</h3>
+<video id="cam" autoplay playsinline></video>
+<button onclick="scan()">📷 Scan Barcode</button>
+<input id="code" placeholder="Or type sugar salt fat" style="width:90%">
+<button class="light" onclick="checkLabel()">Check Label</button><p id="scanOut"></p></div>
+<div class="card"><h2 id="foodTitle"></h2><div class="grid" id="foods"></div></div>
+</section>
+
+<section id="page-planner" class="page"><div class="card"><h2 id="plannerTitle"></h2>
+<p>Choose country, timetable shows foods from that country:</p>
+<select id="planCountry" onchange="renderTimetable()"></select>
+<div id="timetable" style="overflow:auto"></div>
+<button onclick="saveTimetable()">Save Timetable</button>
+<button class="light" onclick="shareTT()">📤 Share</button>
+<button class="light" onclick="window.print()">🖨️ Print</button><hr>
+<select id="planDay"><option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+<option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select>
+<select id="planFood"></select><button id="addPlanBtn" onclick="addPlan()"></button>
+<ul id="planList"></ul><button class="light" id="toShopBtn" onclick="planToShopping()"></button></div></section>
+
+<section id="page-shopping" class="page">
+<div class="card"><h2 id="shoppingTitle"></h2>
+<input id="shopInput" style="width:65%"><button id="addShopBtn" onclick="addShop()"></button>
+<ul id="shopList"></ul></div>
+<div class="card"><h2>💰 Budget and Prices</h2>
+<input id="budget" type="number" placeholder="Budget KSh" style="width:90%">
+<select id="priceItem">
+<option value="Sukuma|30">Sukuma - KSh 30</option>
+<option value="Ugali flour|180">Ugali flour - KSh 180</option>
+<option value="Beef 1kg|650">Beef 1kg - KSh 650</option>
+<option value="Fish|300">Fish - KSh 300</option>
+<option value="Rice 2kg|350">Rice 2kg - KSh 350</option>
+<option value="Chapati flour|160">Chapati flour - KSh 160</option>
+<option value="Milk|70">Milk - KSh 70</option>
+<option value="Eggs tray|450">Eggs tray - KSh 450</option></select>
+<button onclick="addPriceItem()">Add</button>
+<ul id="priceItems"></ul><p id="totalText"></p></div>
+<div class="card"><h2>📅 Expiry</h2>
+<input id="foodName" placeholder="Food name"><input id="expiry" type="date">
+<button onclick="addExpiry()">Save</button><ul id="expiryList"></ul></div>
+<div class="card"><h2>🍲 Leftovers</h2>
+<select id="leftover"><option>Ugali</option><option>Rice</option><option>Chapati</option>
+<option>Beef</option><option>Chicken</option><option>Beans</option></select>
+<button onclick="showLeftover()">Idea</button><p id="leftoverText"></p></div>
+</section>
+
+<section id="page-profile" class="page"><div class="card"><h2 id="profileTitle"></h2>
+<input id="pName" style="width:95%"><br><input id="pAge" type="number" style="width:95%"><br>
+<input id="pHealth" style="width:95%"><br>
+<button id="saveProfileBtn" onclick="saveProfile()"></button>
+<p id="profileSaved"></p>
+<h3>🔔 Reminder</h3>
+<input id="remindMsg" value="Drink water 💧" style="width:90%"><br>
+<input id="remindMins" type="number" value="1" style="width:90px"> minutes
+<button onclick="remind()">🔔 Remind Me</button><p id="remindOut"></p>
+<p class="warn" id="doctorText"></p></div></section>
+</div>
+
+<div id="sheetBg" class="sheetBg" onclick="closeSheet()"></div>
+<div id="sheet" class="sheet" style="display:none"></div>
+
+<nav>
+<button data-page="home" class="active" onclick="showPage('home')">🏠<br><span id="navHome"></span></button>
+<button data-page="foods" onclick="showPage('foods')">🍲<br><span id="navFoods"></span></button>
+<button data-page="planner" onclick="showPage('planner')">📅<br><span id="navPlanner"></span></button>
+<button data-page="shopping" onclick="showPage('shopping')">🛒<br><span id="navShopping"></span></button>
+<button data-page="profile" onclick="showPage('profile')">👤<br><span id="navProfile"></span></button>
+</nav>
+
+<script>
+let lang="en",mode="teen",foodFilter="all",installPrompt=null,currentFood="";
+let plans=JSON.parse(localStorage.plans||"[]"),shops=JSON.parse(localStorage.shops||"[]");
+let favs=JSON.parse(localStorage.favs||"[]"),rates=JSON.parse(localStorage.rates||"{}");
+let comments=JSON.parse(localStorage.comments||"{}");
+let priceList=JSON.parse(localStorage.budgetList||"[]"),exps=JSON.parse(localStorage.exps||"[]");
+let water=+(localStorage.water||0),streak=+(localStorage.streak||0);
+const W="https://commons.wikimedia.org/wiki/Special:FilePath/";
+const places=["all","Kenya Luo","Kenya Kikuyu","Kenya Coastal","Nigeria Yoruba","India Punjabi","Japan","Mexico"];
+const foodBase=[
+["Smocha","smocha.webp","Kenya Coastal"],
+["Ugali Beef",W+"Ugali%20with%20beef%20and%20sauce.JPG?width=700","Kenya Luo"],
+["Biriani",W+"Biriani.jpg?width=700","Kenya Coastal"],
+["Beef Fry",W+"Beef%20fry%20013.jpg?width=700","Kenya Kikuyu"],
+["Cooked Fish",W+"Cooked%20Fish.jpg?width=700","Kenya Luo"],
+["Jollof Rice",W+"A%20Nigeria%20Jollof%20Rice%20with%20chicken.jpg?width=700","Nigeria Yoruba"],
+["Sushi",W+"Sushi%20platter.jpg?width=700","Japan"],
+["Tacos",W+"Tacos.jpg?width=700","Mexico"]];
+const extraFoods=[
+["Chapati",W+"2%20Chapati%20warm%20and%20ready%20to%20be%20eaten.jpg?width=700","Kenya Coastal"],
+["Pilau",W+"Pilau%20lovers%20here%20we%20go.jpg?width=700","Kenya Coastal"],
+["Samosa",W+"Samosa%20img.jpg?width=700","Kenya Coastal"],
+["Chicken Wings",W+"Chicken%20Wings.jpg?width=700","Kenya Coastal"],
+["Brown Ugali",W+"Brown%20Ugali.jpg?width=700","Kenya Luo"],
+["Roast Beef",W+"Sunday%20roast%20-%20roast%20beef%201.jpg?width=700","Kenya Kikuyu"],
+["Pancakes",W+"Breakfast%20Pancakes.jpg?width=700","Kenya Kikuyu"],
+["Meat Pie Samosa",W+"Meat%20pie%20samosa%20and%20spring%20roll.jpg?width=700","Nigeria Yoruba"],
+["Ramen",W+"Ramen%20with%20eggs.jpg?width=700","Japan"],
+["Butter Chicken",W+"Butter%20Chicken%20and%20Naan.jpg?width=700","India Punjabi"],
+["Chicken Samosa",W+"Chicken%20Samosa.jpg?width=700","India Punjabi"]];
+const extraText={
+en:[["Soft layered chapati.","⚠️ Watch oil."],["Spiced pilau rice.","⚠️ Watch oil and portion."],["Crispy samosa.","⚠️ Fried, sometimes."],["Chicken wings, protein.","⚠️ Remove skin."],["Brown ugali, fiber.","✅ Fish and greens."],["Roast beef, iron.","⚠️ Lean, less salt."],["Breakfast pancakes.","⚠️ Less sugar."],["Meat pie, samosa, spring roll.","⚠️ Fried, sometimes."],["Ramen with eggs.","⚠️ Salty soup."],["Butter chicken curry.","⚠️ Rich, small portion."],["Chicken samosa.","⚠️ Fried, sometimes."]],
+sw:[["Chapati laini yenye tabaka.","⚠️ Angalia mafuta."],["Pilau yenye viungo.","⚠️ Angalia mafuta na kiasi."],["Samosa crispy.","⚠️ Iliyokaangwa, mara chache."],["Mabawa ya kuku, protini.","⚠️ Toa ngozi."],["Ugali wa brown, fiber.","✅ Samaki na mboga."],["Nyama roast, chuma.","⚠️ Chumvi kidogo."],["Pancakes za asubuhi.","⚠️ Sukari kidogo."],["Meat pie, samosa, spring roll.","⚠️ Iliyokaangwa, mara chache."],["Ramen na mayai.","⚠️ Supu ya chumvi."],["Kuku wa butter curry.","⚠️ Nzito, kiasi kidogo."],["Samosa ya kuku.","⚠️ Iliyokaangwa, mara chache."]],
+sheng:[["Chapo soft, layers.","⚠️ Watch mafuta."],["Pilau ya spices.","⚠️ Watch mafuta na portion."],["Samosa crispy.","⚠️ Fried, mara chache."],["Wings za kuku, protein.","⚠️ Toa skin."],["Ugali brown, fiber.","✅ Fish na greens."],["Beef roast, iron.","⚠️ Salt kidogo."],["Pancakes za breakfast.","⚠️ Sugar kidogo."],["Meat pie, samosa, spring roll.","⚠️ Fried, mara chache."],["Ramen na mayai.","⚠️ Soup salty."],["Butter chicken curry.","⚠️ Heavy, portion ndogo."],["Samosa ya kuku.","⚠️ Fried, mara chache."]]};
+const fruitBase=[
+["Mango / Embe",W+"Mangos%20-%20single%20and%20halved.jpg?width=700","Eyes, skin, immunity.","Diabetes small portion."],
+["Banana / Ndizi",W+"Bananas.jpg?width=700","Energy, muscles.","Kidney ask doctor."],
+["Avocado / Parachichi",W+"Avocado%20with%20cross%20section.jpg?width=700","Heart, brain, skin.","Portion control."],
+["Pawpaw / Papai",W+"Papaya%20cut%20half.jpg?width=700","Digestion, eyes, skin.","Ripe only pregnancy."],
+["Orange / Chungwa",W+"Oranges.jpg?width=700","Immunity, skin, iron help.","Acid reflux careful."],
+["Pineapple / Nanasi",W+"Pineapple%20and%20cross%20section.jpg?width=700","Digestion, immunity.","Mouth sore careful."],
+["Watermelon / Tikiti",W+"Watermelon%20cross%20section.jpg?width=700","Water, heart, skin.","Diabetes portion."],
+["Apple / Tofaa",W+"Red%20Apple.jpg?width=700","Fiber, teeth, heart.","Wash well."],
+["Grapes / Zabibu",W+"Table%20grapes%20on%20white.jpg?width=700","Heart, eyes, energy.","Children cut grapes."],
+["Passion / Pasheni",W+"Passion%20fruit%20halved.jpg?width=700","Sleep, fiber, immunity.","Seeds careful teeth."],
+["Guava / Mapera",W+"Guava%20fruit.jpg?width=700","Immunity, fiber, skin.","Constipation seeds."],
+["Lemon / Ndimu",W+"Lemon.jpg?width=700","Immunity, iron help.","Teeth acid, rinse."]];
+const varieties={
+"Smocha":["Smocha","Smokie Pasua","Chapo Smokie","Smocha with Egg"],
+"Ugali Beef":["Ugali Beef","Ugali Sukuma","Ugali Fish","Ugali Chicken","Brown Ugali"],
+"Biriani":["Biriani","Chicken Biriani","Beef Biriani","Vegetable Biriani"],
+"Beef Fry":["Beef Fry","Beef Stew","Beef Wet Fry","Beef Dry Fry"],
+"Cooked Fish":["Cooked Fish","Omena","Tilapia Fry","Fish Stew","Samaki wa Nazi"],
+"Jollof Rice":["Jollof Rice","Chicken Jollof","Beef Jollof","Nigeria Jollof"],
+"Sushi":["Sushi","Salmon Sushi","Tuna Sushi"],"Tacos":["Tacos","Beef Tacos","Chicken Tacos","Bean Tacos"],
+"Chapati":["Chapati","Chapati Beans","Chapati Beef"],"Pilau":["Pilau","Beef Pilau","Chicken Pilau"]};
+const synonyms={chapo:"Smocha",smok:"Smocha",smokie:"Smocha",ug:"Ugali Beef",sima:"Ugali Beef",wali:"Biriani",nyama:"Beef Fry",samaki:"Cooked Fish",omena:"Cooked Fish",kuku:"Jollof Rice"};
+const foodTags={"Smocha":["halal","nopork"],"Ugali Beef":["halal","nopork"],"Biriani":["halal","nopork"],"Beef Fry":["halal","nopork"],"Cooked Fish":["halal","veg","nopork","nobeef"],"Jollof Rice":["halal","nopork"],"Sushi":["halal","nopork","nobeef"],"Tacos":["nopork"],"Chapati":["halal","veg","nopork","nobeef"],"Pilau":["halal","nopork"],"Samosa":["halal","nopork"],"Chicken Wings":["halal","nopork","nobeef"],"Brown Ugali":["halal","veg","nopork","nobeef"],"Roast Beef":["halal","nopork"],"Pancakes":["halal","veg","nopork","nobeef"],"Ramen":["nopork"],"Butter Chicken":["halal","nopork","nobeef"],"Chicken Samosa":["halal","nopork","nobeef"]};
+const recipes={
+"Smocha":["Chapati, smokie, tomato, onion, dhania","Warm chapati, split smokie, add kachumbari, roll."],
+"Ugali Beef":["Maize flour, beef, tomato, onion","Cook ugali stiff, fry beef with tomato onion."],
+"Biriani":["Rice, meat, onion, tomato, spices, potato","Cook spiced meat, layer rice, steam."],
+"Beef Fry":["Beef, onion, tomato, dhania, oil","Fry onion tomato, add beef, cook dry."],
+"Cooked Fish":["Fish, tomato, onion, dhania","Fry onion tomato, add fish, simmer."],
+"Jollof Rice":["Rice, tomato, pepper, onion, chicken","Blend tomato pepper, fry, add rice and stock."],
+"Sushi":["Sushi rice, fish, seaweed","Cook rice, roll with fish and seaweed."],
+"Tacos":["Tortilla, beef, tomato, lettuce","Cook beef, fill tortilla, add vegetables."],
+"Chapati":["Wheat flour, water, oil, salt","Knead, roll with oil, fry both sides."],
+"Pilau":["Rice, beef, onion, pilau masala","Brown onion, add beef spices, rice, water."],
+"Samosa":["Wheat flour, minced meat, onion, spices","Fill pastry triangle, deep fry golden."],
+"Chicken Wings":["Chicken wings, garlic, salt, spices","Season, fry or grill until cooked."],
+"Brown Ugali":["Brown maize flour, water","Boil water, stir flour until stiff."],
+"Roast Beef":["Beef, salt, garlic, pepper","Season, roast until tender, slice."],
+"Pancakes":["Flour, egg, milk, sugar","Mix batter, fry small rounds both sides."],
+"Meat Pie Samosa":["Flour, meat, onion, spices","Fill pastry, bake or fry golden."],
+"Ramen":["Noodles, egg, soup, vegetables","Boil noodles in soup, add egg vegetables."],
+"Butter Chicken":["Chicken, tomato, butter, cream, spices","Cook chicken in spiced tomato butter sauce."],
+"Chicken Samosa":["Flour, chicken, onion, spices","Fill triangle, fry golden."]};
+
+const T={
+en:{tag:"Eat Smart. Live Well.",home:"🏠 Home",homeText:"Welcome. Enjoy food, plan meals, shop smart, stay healthy.",see:"See Meals",plan:"Plan My Week",who:"Who is using WholeWise?",langT:"🌐 Language",map:"🗺️ Map: Country and Tribe, many foods",search:"🔍 Search, try ug, chapo, fish...",foodT:"🍲 Meals",fruitT:"🍎 Fruits",planner:"📅 Meal Planner Timetable",shopping:"🛒 Shopping List",profile:"👤 My Profile",addPlan:"Add to Planner",toShop:"Send Planner to Shopping",addShop:"Add Item",save:"Save Profile",saved:"Saved ✓",name:"Your name",age:"Your age",health:"Illness or allergy",shopPh:"Add item, example sukuma",doctor:"WholeWise is not a doctor. Emergency: hospital.",recipe:"Recipe",add:"Add Plan",no:"No food found.",nav:["Home","Foods","Planner","Shopping","Profile"],
+modes:{child:["Child","Growth food, school lunch."],teen:["Teen","Growth, sports, exams, strong bones."],adult:["Adult","Weight, muscle, BP, diabetes."],elderly:["Elderly","Soft food, low salt."],pregnancy:["Pregnancy","Iron, folate, ask clinic."]},
+foods:[["Smokie in chapati, kachumbari.","⚠️ Sometimes."],["Ugali, beef, sauce.","✅ Energy and protein."],["Spiced rice, meat.","⚠️ Watch oil."],["Fried beef, vegetables.","⚠️ Less oil, less salt."],["Cooked fish, protein.","✅ Bones and brain."],["Tomato rice, chicken.","⚠️ Add vegetables."],["Rice and fish.","⚠️ Pregnancy avoid raw fish."],["Tortilla, meat, vegetables.","✅ Add beans."]]},
+sw:{tag:"Kula kwa Busara. Ishi Vizuri.",home:"🏠 Nyumbani",homeText:"Karibu. Furahia chakula, panga milo, nunua kwa busara.",see:"Ona Vyakula",plan:"Panga Wiki Yangu",who:"Nani anatumia WholeWise?",langT:"🌐 Lugha",map:"🗺️ Ramani: Nchi na Kabila, vyakula vingi",search:"🔍 Tafuta, jaribu ug, chapo, samaki...",foodT:"🍲 Vyakula",fruitT:"🍎 Matunda",planner:"📅 Ratiba ya Milo",shopping:"🛒 Orodha ya Manunuzi",profile:"👤 Wasifu Wangu",addPlan:"Ongeza kwa Mpango",toShop:"Tuma Mpango kwa Manunuzi",addShop:"Ongeza Kitu",save:"Hifadhi Wasifu",saved:"Imehifadhiwa ✓",name:"Jina lako",age:"Umri wako",health:"Ugonjwa au allergy",shopPh:"Ongeza kitu, mfano sukuma",doctor:"WholeWise si daktari. Dharura: hospitali.",recipe:"Mapishi",add:"Ongeza Mpango",no:"Chakula hakikupatikana.",nav:["Nyumbani","Vyakula","Mpango","Manunuzi","Wasifu"],
+modes:{child:["Mtoto","Chakula cha ukuaji, shule."],teen:["Kijana","Ukuaji, michezo, mitihani, mifupa imara."],adult:["Mtu Mzima","Uzito, misuli, shinikizo, kisukari."],elderly:["Mzee","Chakula laini, chumvi kidogo."],pregnancy:["Mjamzito","Chuma, folate, uliza kliniki."]},
+foods:[["Smokie ndani ya chapati, kachumbari.","⚠️ Mara chache."],["Ugali, nyama, mchuzi.","✅ Nguvu na protini."],["Wali wa viungo, nyama.","⚠️ Angalia mafuta."],["Nyama fry, mboga.","⚠️ Mafuta na chumvi kidogo."],["Samaki aliyepikwa, protini.","✅ Mifupa na ubongo."],["Wali wa nyanya, kuku.","⚠️ Ongeza mboga."],["Wali na samaki.","⚠️ Mjamzito epuka mbichi."],["Tortilla, nyama, mboga.","✅ Ongeza maharagwe."]]},
+sheng:{tag:"Eat Smart. Live Well.",home:"🏠 Home",homeText:"Karibu. Enjoy food, plan meals, shop smart.",see:"Ona Mafood",plan:"Plan Week Yangu",who:"Nani anatumia WholeWise?",langT:"🌐 Language",map:"🗺️ Map: Country na Tribe, mafood mingi",search:"🔍 Search, jaribu ug, chapo, fish...",foodT:"🍲 Mafood",fruitT:"🍎 Fruits",planner:"📅 Planner Timetable",shopping:"🛒 Shopping List",profile:"👤 Profile Yangu",addPlan:"Add kwa Planner",toShop:"Tuma Planner kwa Shopping",addShop:"Add Item",save:"Save Profile",saved:"Imesave ✓",name:"Jina yako",age:"Age yako",health:"Ugonjwa au allergy",shopPh:"Add item, mfano sukuma",doctor:"WholeWise si daktari. Emergency: hosi.",recipe:"Recipe",add:"Add Plan",no:"Food haikupatikana.",nav:["Home","Foods","Planner","Shopping","Profile"],
+modes:{child:["Child","Growth food, school lunch."],teen:["Teen","Growth, sports, exams, bones strong."],adult:["Adult","Weight, muscle, BP, diabetes."],elderly:["Mzee","Food soft, salt kidogo."],pregnancy:["Pregnancy","Iron, folate, uliza clinic."]},
+foods:[["Smokie ndani ya chapo, kachumbari.","⚠️ Mara chache."],["Ugali, nyama, sauce.","✅ Energy na protein."],["Rice ya spices, nyama.","⚠️ Watch mafuta."],["Beef fry, mboga.","⚠️ Mafuta na salt kidogo."],["Fish amepikwa, protein.","✅ Bones na brain."],["Rice ya nyanya, kuku.","⚠️ Ongeza mboga."],["Rice na fish.","⚠️ Pregnancy epuka raw."],["Tortilla, nyama, mboga.","✅ Ongeza beans."]]},
+fr:{tag:"Mangez bien. Vivez bien.",home:"🏠 Accueil",homeText:"Bienvenue. Nourriture, planifiez, achetez bien.",see:"Voir repas",plan:"Planifier semaine",who:"Qui utilise WholeWise ?",langT:"🌐 Langue",map:"🗺️ Carte : pays et tribu",search:"🔍 Rechercher...",foodT:"🍲 Repas",fruitT:"🍎 Fruits",planner:"📅 Planificateur",shopping:"🛒 Courses",profile:"👤 Profil",addPlan:"Ajouter plan",toShop:"Envoyer aux courses",addShop:"Ajouter",save:"Enregistrer profil",saved:"Enregistré ✓",name:"Votre nom",age:"Votre âge",health:"Maladie ou allergie",shopPh:"Ajouter article",doctor:"Pas un médecin. Urgence : hôpital.",recipe:"Recette",add:"Ajouter plan",no:"Aucun aliment.",nav:["Accueil","Repas","Plan","Courses","Profil"],
+modes:{child:["Enfant","Croissance, école."],teen:["Adolescent","Croissance, sport, examens."],adult:["Adulte","Poids, muscles, tension, diabète."],elderly:["Âgé","Nourriture molle, peu sel."],pregnancy:["Grossesse","Fer, folate, clinique."]},
+foods:[["Saucisse en chapati.","⚠️ Parfois."],["Ugali, bœuf, sauce.","✅ Énergie, protéines."],["Riz épicé, viande.","⚠️ Huile."],["Bœuf frit, légumes.","⚠️ Peu huile et sel."],["Poisson cuit.","✅ Os et cerveau."],["Riz tomate, poulet.","⚠️ Légumes."],["Riz et poisson.","⚠️ Grossesse éviter cru."],["Tortilla, viande, légumes.","✅ Haricots."]]},
+es:{tag:"Come bien. Vive bien.",home:"🏠 Inicio",homeText:"Bienvenido. Comida, planifica, compra bien.",see:"Ver comidas",plan:"Planificar semana",who:"¿Quién usa WholeWise?",langT:"🌐 Idioma",map:"🗺️ Mapa: país y tribu",search:"🔍 Buscar comida...",foodT:"🍲 Comidas",fruitT:"🍎 Frutas",planner:"📅 Planificador",shopping:"🛒 Compras",profile:"👤 Perfil",addPlan:"Añadir plan",toShop:"Enviar a compras",addShop:"Añadir",save:"Guardar perfil",saved:"Guardado ✓",name:"Tu nombre",age:"Tu edad",health:"Enfermedad o alergia",shopPh:"Añadir artículo",doctor:"No es médico. Emergencia: hospital.",recipe:"Receta",add:"Añadir plan",no:"Sin comida.",nav:["Inicio","Comidas","Plan","Compras","Perfil"],
+modes:{child:["Niño","Crecimiento, escuela."],teen:["Adolescente","Crecimiento, deporte, exámenes."],adult:["Adulto","Peso, músculos, presión, diabetes."],elderly:["Mayor","Comida suave, poca sal."],pregnancy:["Embarazo","Hierro, folato, clínica."]},
+foods:[["Salchicha en chapati.","⚠️ A veces."],["Ugali, carne, salsa.","✅ Energía, proteína."],["Arroz especiado, carne.","⚠️ Aceite."],["Carne frita, verduras.","⚠️ Poco aceite y sal."],["Pescado cocido.","✅ Huesos y cerebro."],["Arroz tomate, pollo.","⚠️ Verduras."],["Arroz y pescado.","⚠️ Embarazo evitar crudo."],["Tortilla, carne, verduras.","✅ Frijoles."]]},
+ar:{tag:"كل جيدا. عش جيدا.",home:"🏠 الرئيسية",homeText:"مرحبا. طعام، خطط، تسوق جيدا.",see:"عرض الوجبات",plan:"خطط أسبوعي",who:"من يستخدم WholeWise؟",langT:"🌐 اللغة",map:"🗺️ خريطة: بلد وقبيلة",search:"🔍 ابحث طعام...",foodT:"🍲 وجبات",fruitT:"🍎 فواكه",planner:"📅 مخطط الوجبات",shopping:"🛒 التسوق",profile:"👤 الملف",addPlan:"أضف خطة",toShop:"إرسال للتسوق",addShop:"أضف",save:"حفظ الملف",saved:"تم الحفظ ✓",name:"اسمك",age:"عمرك",health:"مرض أو حساسية",shopPh:"أضف غرض",doctor:"ليس طبيبا. طارئ: مستشفى.",recipe:"وصفة",add:"أضف خطة",no:"لا طعام.",nav:["الرئيسية","وجبات","خطة","تسوق","ملف"],
+modes:{child:["طفل","نمو، مدرسة."],teen:["مراهق","نمو، رياضة، امتحانات."],adult:["بالغ","وزن، عضلات، ضغط، سكري."],elderly:["كبير","طعام لين، ملح قليل."],pregnancy:["حمل","حديد، فولات، عيادة."]},
+foods:[["نقانق في شباتي.","⚠️ أحيانا."],["أوغالي، لحم، صلصة.","✅ طاقة وبروتين."],["أرز متبل، لحم.","⚠️ زيت."],["لحم مقلي، خضار.","⚠️ زيت وملح قليل."],["سمك مطهو.","✅ عظام ودماغ."],["أرز طماطم، دجاج.","⚠️ خضار."],["أرز وسمك.","⚠️ حمل تجنب نيء."],["تورتيا، لحم، خضار.","✅ فاصوليا."]]}
+};
+
+function showPage(p){document.querySelectorAll(".page").forEach(x=>x.classList.remove("show"));
+document.getElementById("page-"+p).classList.add("show");
+document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===p));window.scrollTo(0,0);}
+function guessFood(q){q=q.toLowerCase().trim();if(!q)return[];let found=[];
+Object.keys(synonyms).forEach(k=>{if(k.startsWith(q)||q.startsWith(k))found.push(synonyms[k]);});
+[...foodBase,...extraFoods].forEach(f=>{if(f[0].toLowerCase().includes(q))found.push(f[0]);
+(varieties[f[0]]||[]).forEach(v=>{if(v.toLowerCase().includes(q))found.push(f[0]);});});
+return [...new Set(found)];}
+function renderSuggest(){let q=document.getElementById("search").value.trim(),box=document.getElementById("suggest");
+if(!q){box.style.display="none";return;}let g=guessFood(q);box.style.display="block";
+box.innerHTML=g.length?g.map(n=>`<button onclick="pickSuggest('${n}')"><b>${n}</b><br><span class="small">${(varieties[n]||[n]).join(" • ")}</span></button>`).join(""):"🤔 "+q+" ?";}
+function pickSuggest(n){document.getElementById("search").value=n;document.getElementById("suggest").style.display="none";renderFoods();}
+function setFilter(f){foodFilter=f;renderFoods();}
+function showAllFoods(){document.getElementById("search").value="";
+document.getElementById("place").value="all";foodFilter="all";
+document.getElementById("suggest").style.display="none";renderFoods();}
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+async function installApp(){if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;}
+else alert("Browser menu ⋮ Add to Home screen");}
+function voiceSearch(){let SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let s=document.getElementById("search");
+if(!SR){s.placeholder="Voice not supported, type here";return;}
+let r=new SR();r.lang=lang==="sw"?"sw-KE":"en-KE";
+r.onresult=e=>{s.value=e.results[0][0].transcript;renderFoods();renderSuggest();};r.start();}
+async function scan(){let cam=document.getElementById("cam");
+try{let stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
+cam.style.display="block";cam.srcObject=stream;
+if(!("BarcodeDetector" in window)){scanOut.textContent="Camera on, type below";return;}
+let detector=new BarcodeDetector();
+let timer=setInterval(async()=>{let codes=await detector.detect(cam);
+if(codes.length){document.getElementById("code").value=codes[0].rawValue;clearInterval(timer);
+stream.getTracks().forEach(t=>t.stop());cam.style.display="none";checkLabel();}},700);
+}catch(e){scanOut.textContent="Camera blocked, type below";}}
+function checkLabel(){let v=document.getElementById("code").value.toLowerCase();
+scanOut.textContent=v.includes("sugar")?"⚠️ Sugar: diabetes careful":
+v.includes("salt")?"⚠️ Salt: BP careful":
+v.includes("fat")?"⚠️ Fat: portion careful":
+"Barcode/label: "+document.getElementById("code").value+" ✓ Saved";}
+function renderMap(){document.getElementById("mapGrid").innerHTML=places.map(p=>`<button class="light" onclick="document.getElementById('place').value='${p}';renderFoods()">🗺️ ${p==="all"?"All Countries":p}</button>`).join("");}
+function countryFoods(c){return [...foodBase,...extraFoods].filter(f=>c==="all"||f[2]===c).map(f=>f[0]);}
+function renderTimetable(){let country=document.getElementById("planCountry").value||"all",list=countryFoods(country);
+let days=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+let meals=["Breakfast","Lunch","Dinner"];
+let html="<table><tr><th>Day</th>"+meals.map(m=>"<th>"+m+"</th>").join("")+"</tr>";
+days.forEach((d,di)=>{html+="<tr><td><b>"+d+"</b></td>";
+meals.forEach((m,mi)=>{let pick=list[(di*3+mi)%list.length]||"";
+html+=`<td><select class="ttCell" data-day="${d}" data-meal="${m}">`+
+list.map(f=>`<option ${f===pick?"selected":""}>${f}</option>`).join("")+"</select></td>";});
+html+="</tr>";});
+document.getElementById("timetable").innerHTML=html+"</table>";}
+function saveTimetable(){plans=[];
+document.querySelectorAll(".ttCell").forEach(c=>plans.push(c.dataset.day+" "+c.dataset.meal+" - "+c.value));
+saveLists();renderPlan();planToShopping();}
+async function shareTT(){let text="WholeWise Timetable\n"+plans.join("\n");
+if(navigator.share)await navigator.share({title:"WholeWise",text});
+else{await navigator.clipboard.writeText(text);alert("Copied ✓ Paste to WhatsApp");}}
+function saveSocial(){localStorage.favs=JSON.stringify(favs);
+localStorage.rates=JSON.stringify(rates);localStorage.comments=JSON.stringify(comments);}
+function toggleFav(n){favs=favs.includes(n)?favs.filter(x=>x!==n):[...favs,n];
+saveSocial();renderFoods();if(currentFood===n)showRecipe(n);}
+function rateFood(n,s){rates[n]=s;saveSocial();showRecipe(n);}
+function addComment(n){let v=document.getElementById("commentInput").value.trim();if(!v)return;
+comments[n]=comments[n]||[];comments[n].push(v);saveSocial();showRecipe(n);}
+function showRecipe(name){currentFood=name;
+let f=(window.currentFoods||[]).find(x=>x.name===name);if(!f)return;let t=T[lang];
+let r=recipes[f.name]||["Ingredients checked soon","Steps checked soon"];
+let sheet=document.getElementById("sheet"),bg=document.getElementById("sheetBg");
+sheet.innerHTML=`<div class="handle"></div><button class="closeBtn" onclick="closeSheet()">✕</button>
+<img src="${f.img}" alt="${f.name}" onerror="this.onerror=null;this.src='${W}Biriani.jpg?width=700'">
+<h2>${f.name}</h2><p><b>${f.place}</b></p>
+<p>${f.info}</p><p>${f.health}</p><p class="small">${(varieties[f.name]||[]).join(" • ")}</p>
+<p><b>Ingredients:</b> ${r[0]}</p><p><b>Steps:</b> ${r[1]}</p>
+<button onclick="toggleFav('${f.name}')">${favs.includes(f.name)?"❤️ Saved":"🤍 Favourite"}</button>
+<p>${[1,2,3,4,5].map(s=>`<button onclick="rateFood('${f.name}',${s})">${s<=(rates[f.name]||0)?"⭐":"☆"}</button>`).join("")} ${rates[f.name]||0}/5</p>
+<input id="commentInput" placeholder="Write comment" style="width:65%">
+<button onclick="addComment('${f.name}')">Send</button>
+<ul>${(comments[f.name]||[]).map(c=>`<li>💬 ${c}</li>`).join("")}</ul>
+<button onclick="quickPlan('${f.name}');closeSheet()">${t.add}</button>
+<button class="light" onclick="closeSheet()">Close</button>`;
+bg.style.display="block";sheet.style.display="block";}
+function closeSheet(){document.getElementById("sheetBg").style.display="none";
+document.getElementById("sheet").style.display="none";currentFood="";}
+function drawWater(){waterText.textContent="💧".repeat(water)+" "+water+"/8 glasses";}
+function addWater(){if(water<8)water++;localStorage.water=water;drawWater();}
+function resetWater(){water=0;localStorage.water=0;drawWater();}
+function calcBMI(){let w=+kg.value,h=+cm.value/100;
+if(!w||!h){bmiText.textContent="Write weight and height";return;}
+let bmi=(w/(h*h)).toFixed(1);
+bmiText.textContent="BMI "+bmi+" - "+(bmi<18.5?"Underweight, eat more protein":
+bmi<25?"Healthy range ✓":bmi<30?"Overweight, portion and walk":"Obese, see doctor");}
+function drawStreak(){streakText.textContent="🔥 "+streak+" days";}
+function checkIn(){let today=new Date().toDateString();
+if(localStorage.lastDay===today){streakText.textContent="🔥 "+streak+" days, already checked today ✓";return;}
+streak++;localStorage.streak=streak;localStorage.lastDay=today;drawStreak();}
+function renderAll(){let t=T[lang];document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+tagline.textContent=t.tag;homeTitle.textContent=t.home;homeText.textContent=t.homeText;
+seeFoodBtn.textContent=t.see;planBtn.textContent=t.plan;who.textContent=t.who;
+langTitle.textContent=t.langT;mapTitle.textContent=t.map;document.getElementById("search").placeholder=t.search;
+foodTitle.textContent=t.foodT;fruitTitle.textContent=t.fruitT;plannerTitle.textContent=t.planner;
+shoppingTitle.textContent=t.shopping;profileTitle.textContent=t.profile;
+addPlanBtn.textContent=t.addPlan;toShopBtn.textContent=t.toShop;addShopBtn.textContent=t.addShop;
+saveProfileBtn.textContent=t.save;pName.placeholder=t.name;pAge.placeholder=t.age;
+pHealth.placeholder=t.health;shopInput.placeholder=t.shopPh;doctorText.textContent=t.doctor;
+navHome.textContent=t.nav[0];navFoods.textContent=t.nav[1];navPlanner.textContent=t.nav[2];
+navShopping.textContent=t.nav[3];navProfile.textContent=t.nav[4];
+planFood.innerHTML=[...foodBase,...extraFoods].map(f=>`<option>${f[0]}</option>`).join("");
+let pc=document.getElementById("planCountry"),oldCountry=pc.value||"all";
+pc.innerHTML=places.map(p=>`<option value="${p}">${p==="all"?"All Countries":p}</option>`).join("");
+pc.value=places.includes(oldCountry)?oldCountry:"all";
+modes.innerHTML=Object.keys(t.modes).map(m=>`<button class="${m===mode?"active":"light"}" onclick="mode='${m}';renderAll()">${t.modes[m][0]}</button>`).join("");
+modeAdvice.textContent=t.modes[mode][1];
+const quotes=["Eat smart, live well.","Small healthy choices every day.","Drink water, eat colours.","Strong body, strong mind.","Plan food, save money.","Vegetables are medicine food.","Walk after eating."];
+quote.textContent=quotes[new Date().getDate()%quotes.length];
+drawWater();drawStreak();
+renderMap();renderTimetable();renderFoods();renderFruits();renderPlan();renderShop();drawBudget();}
+function renderFoods(){let t=T[lang],q=document.getElementById("search").value.toLowerCase(),p=document.getElementById("place").value;
+let extra=extraText[lang]||extraText.en;
+let allFoods=[...foodBase.map((f,i)=>({name:f[0],img:f[1],place:f[2],info:t.foods[i][0],health:t.foods[i][1]})),
+...extraFoods.map((f,i)=>({name:f[0],img:f[1],place:f[2],info:extra[i][0],health:extra[i][1]}))];
+window.currentFoods=allFoods;
+let list=allFoods.filter(f=>(foodFilter==="all"||(foodFilter==="fav"?favs.includes(f.name):(foodTags[f.name]||[]).includes(foodFilter)))&&(p==="all"||f.place===p)&&(!q||(f.name+f.place+f.info+(varieties[f.name]||[]).join(" ")).toLowerCase().includes(q)||guessFood(q).includes(f.name)));
+foods.innerHTML="<p><b>"+list.length+" meals</b></p>"+(list.length?list.map(f=>`<div class="card">
+<img class="foodimg" src="${f.img}" alt="${f.name}" onerror="this.onerror=null;this.src='${W}Biriani.jpg?width=700'">
+<h3>${f.name}</h3>
+<p><b>${f.place}</b></p><p>${f.info}</p><p>${f.health}</p>
+<p class="small">${(varieties[f.name]||[]).join(" • ")}</p><p class="small">${t.modes[mode][1]}</p>
+<button onclick="showRecipe('${f.name}')">${t.recipe}</button>
+<button class="light" onclick="toggleFav('${f.name}')">${favs.includes(f.name)?"❤️":"🤍"}</button>
+<button class="light" onclick="quickPlan('${f.name}')">${t.add}</button></div>`).join(""):"<p>"+t.no+"</p>");}
+function renderFruits(){
+fruits.innerHTML=fruitBase.map(f=>`<div class="card">
+<img class="foodimg" src="${f[1]}" alt="${f[0]}" onerror="this.onerror=null;this.src='${W}Bananas.jpg?width=700'">
+<h3>${f[0]}</h3><p>✅ ${f[2]}</p><p>⚠️ ${f[3]}</p></div>`).join("");}
+function quickPlan(n){plans.push("Monday - "+n);saveLists();renderPlan();showPage("planner");}
+function addPlan(){plans.push(planDay.value+" - "+planFood.value);saveLists();renderPlan();}
+function renderPlan(){planList.innerHTML=plans.map((x,i)=>`<li>${x} <button class="light" onclick="plans.splice(${i},1);saveLists();renderPlan()">✕</button></li>`).join("");}
+function planToShopping(){plans.forEach(x=>shops.push(x.split(" - ")[1]));saveLists();renderShop();showPage("shopping");}
+function addShop(){if(shopInput.value.trim()){shops.push(shopInput.value.trim());shopInput.value="";saveLists();renderShop();}}
+function renderShop(){shopList.innerHTML=shops.map((x,i)=>`<li><input type="checkbox"> ${x} <button class="light" onclick="shops.splice(${i},1);saveLists();renderShop()">✕</button></li>`).join("");}
+function saveBudget(){localStorage.budgetList=JSON.stringify(priceList);localStorage.exps=JSON.stringify(exps);}
+function addPriceItem(){let p=document.getElementById("priceItem").value.split("|");
+priceList.push({name:p[0],price:+p[1]});saveBudget();drawBudget();}
+function addExpiry(){if(!foodName.value||!expiry.value)return;
+exps.push({name:foodName.value,date:expiry.value});foodName.value="";saveBudget();drawBudget();}
+function drawBudget(){
+priceItems.innerHTML=priceList.map((x,i)=>`<li>${x.name} - KSh ${x.price}
+<button class="light" onclick="priceList.splice(${i},1);saveBudget();drawBudget()">✕</button></li>`).join("");
+let total=priceList.reduce((s,x)=>s+x.price,0),b=+budget.value||0;
+totalText.textContent="Total KSh "+total+(b?" | Left KSh "+(b-total)+(total>b?" ⚠️ Over budget":" ✓"):"");
+expiryList.innerHTML=exps.map((x,i)=>{
+let days=Math.ceil((new Date(x.date)-new Date())/86400000);
+return `<li>${x.name}: ${x.date} (${days<0?"❌ Expired":days+" days left"})
+<button class="light" onclick="exps.splice(${i},1);saveBudget();drawBudget()">✕</button></li>`;}).join("");}
+document.getElementById("budget").oninput=drawBudget;
+function showLeftover(){const ideas={
+Ugali:"Fry ugali cubes with egg and sukuma.",Rice:"Make fried rice with egg and vegetables.",
+Chapati:"Make chapo wrap with egg or beans.",Beef:"Shred beef for pilau or chapati wrap.",
+Chicken:"Chicken soup or chicken fried rice.",Beans:"Beans on toast or bean soup."};
+leftoverText.textContent="💡 "+ideas[leftover.value];}
+async function remind(){
+if("Notification" in window)await Notification.requestPermission();
+remindOut.textContent="Reminder set ✓";
+setTimeout(()=>{
+if("Notification" in window&&Notification.permission==="granted")
+new Notification("WholeWise",{body:remindMsg.value});
+else alert(remindMsg.value);
+},(+remindMins.value||1)*60000);}
+function saveLists(){localStorage.plans=JSON.stringify(plans);localStorage.shops=JSON.stringify(shops);}
+function saveProfile(){localStorage.profile=JSON.stringify({name:pName.value,age:pAge.value,health:pHealth.value});
+profileSaved.textContent=T[lang].saved+" "+pName.value;}
+let sp=JSON.parse(localStorage.profile||"{}");
+pName.value=sp.name||"";pAge.value=sp.age||"";pHealth.value=sp.health||"";
+renderAll();
+</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');</script></body></html>
